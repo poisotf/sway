@@ -80,6 +80,7 @@ struct output_config *new_output_config(const char *name) {
 	oc->power = -1;
 	oc->allow_tearing = -1;
 	oc->hdr = -1;
+	oc->color_management = COLOR_MANAGEMENT_DEFAULT;
 	return oc;
 }
 
@@ -158,6 +159,9 @@ static void supersede_output_config(struct output_config *dst, struct output_con
 	if (src->hdr != -1) {
 		dst->hdr = -1;
 	}
+	if (src->color_management != COLOR_MANAGEMENT_DEFAULT) {
+		dst->color_management = COLOR_MANAGEMENT_DEFAULT;
+	}
 }
 
 // merge_output_config sets all fields in dst that were set in src
@@ -235,6 +239,9 @@ static void merge_output_config(struct output_config *dst, struct output_config 
 	}
 	if (src->hdr != -1) {
 		dst->hdr = src->hdr;
+	}
+	if (src->color_management != COLOR_MANAGEMENT_DEFAULT) {
+		dst->color_management = src->color_management;
 	}
 }
 
@@ -566,6 +573,7 @@ static void queue_output_config(struct output_config *oc,
 
 struct config_output_state {
 	struct wlr_color_transform *color_transform;
+	enum color_management_mode kms_colors;
 };
 
 static void config_output_state_finish(struct config_output_state *state) {
@@ -683,6 +691,7 @@ static bool finalize_output_config(struct output_config *oc, struct sway_output 
 		wlr_color_transform_ref(config_applied->color_transform);
 	}
 	output->color_transform = config_applied->color_transform;
+	output->color_management = config_applied->kms_colors;
 
 	output->max_render_time = oc && oc->max_render_time > 0 ? oc->max_render_time : 0;
 	output->allow_tearing = oc && oc->allow_tearing > 0;
@@ -1018,6 +1027,9 @@ static bool apply_resolved_output_configs(struct matched_output_config *configs,
 		dump_output_state(cfg->output->wlr_output, &backend_state->base);
 
 		config_state->color_transform = get_color_profile(cfg->output->wlr_output, cfg->config);
+		if (cfg->config) {
+			config_state->kms_colors = cfg->config->color_management;
+		}
 	}
 
 	struct wlr_output_swapchain_manager swapchain_mgr;
@@ -1053,6 +1065,7 @@ static bool apply_resolved_output_configs(struct matched_output_config *configs,
 			.swapchain = wlr_output_swapchain_manager_get_swapchain(
 				&swapchain_mgr, backend_state->output),
 			.color_transform = config_state->color_transform,
+			.kms_colors = config_state->kms_colors == COLOR_MANAGEMENT_KMS
 		};
 		struct wlr_scene_output *scene_output = cfg->output->scene_output;
 		struct wlr_output_state *state = &backend_state->base;

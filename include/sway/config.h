@@ -273,6 +273,13 @@ enum color_profile {
 	COLOR_PROFILE_TRANSFORM_WITH_DEVICE_PRIMARIES, // create transform from wlr_output
 };
 
+enum color_management_mode {
+	COLOR_MANAGEMENT_DEFAULT, // the default is currently GPU
+	COLOR_MANAGEMENT_GPU,
+	COLOR_MANAGEMENT_KMS,
+	COLOR_MANAGEMENT_KMS_PIPELINE,
+};
+
 /**
  * Size and position configuration for a particular output.
  *
@@ -298,6 +305,7 @@ struct output_config {
 	struct wlr_color_transform *color_transform;
 	int allow_tearing;
 	int hdr;
+	enum color_management_mode color_management;
 
 	char *background;
 	char *background_option;

@@ -279,6 +279,7 @@ static int output_repaint_timer_handler(void *data) {
 
 	struct wlr_scene_output_state_options opts = {
 		.color_transform = output->color_transform,
+		.kms_colors = output->color_management == COLOR_MANAGEMENT_KMS,
 	};
 
 	struct wlr_scene_output *scene_output = output->scene_output;

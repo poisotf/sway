@@ -72,6 +72,7 @@ struct sway_output {
 
 	bool allow_tearing;
 	bool hdr;
+	enum color_management_mode color_management;
 };
 
 struct sway_output_non_desktop {
