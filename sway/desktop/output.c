@@ -291,6 +291,12 @@ static int output_repaint_timer_handler(void *data) {
 	wlr_output_state_init(&pending);
 	if (!wlr_scene_output_build_state(output->scene_output, &pending, &opts)) {
 		wlr_output_state_finish(&pending);
+		if (output->color_management == COLOR_MANAGEMENT_KMS) {
+			sway_log(SWAY_DEBUG, "Scene build failed on '%s', disabling KMS colors",
+				output->wlr_output->name);
+			output->color_management = COLOR_MANAGEMENT_GPU;
+			output_repaint_timer_handler(data);
+		}
 		return 0;
 	}
 
@@ -301,6 +307,15 @@ static int output_repaint_timer_handler(void *data) {
 			sway_log(SWAY_DEBUG, "Output test failed on '%s', retrying without tearing page-flip",
 				output->wlr_output->name);
 			pending.tearing_page_flip = false;
+		}
+	}
+
+	if (output->color_management == COLOR_MANAGEMENT_KMS) {
+		if (!wlr_output_test_state(output->wlr_output, &pending)) {
+			sway_log(SWAY_DEBUG, "Output test failed on '%s', disabling KMS colors",
+				output->wlr_output->name);
+			output->color_management = COLOR_MANAGEMENT_GPU;
+			output_repaint_timer_handler(data);
 		}
 	}
 
