@@ -19,6 +19,21 @@
 
 struct sway_root *root;
 
+static int handle_plane_evaluate_timer(void *data) {
+	struct sway_root *root = data;
+
+	// Reevaluate which outputs should get priority for KMS color management.
+	// Also just retry it, in case an output was demoted by a cursor
+	// change / movement
+	for (int i = 0; i < root->outputs->length; ++i) {
+		struct sway_output *output = root->outputs->items[i];
+		output->color_management = output->color_management_config;
+	}
+
+	wl_event_source_timer_update(root->plane_evaluate_timer, 5000);
+	return 0;
+}
+
 struct sway_root *root_create(struct wl_display *wl_display) {
 	struct sway_root *root = calloc(1, sizeof(struct sway_root));
 	if (!root) {
@@ -75,6 +90,11 @@ struct sway_root *root_create(struct wl_display *wl_display) {
 	root->non_desktop_outputs = create_list();
 	root->scratchpad = create_list();
 
+	struct wl_event_loop *loop = wl_display_get_event_loop(wl_display);
+	root->plane_evaluate_timer = wl_event_loop_add_timer(loop,
+		handle_plane_evaluate_timer, root);
+	wl_event_source_timer_update(root->plane_evaluate_timer, 5000);
+
 	return root;
 }
 
@@ -83,6 +103,7 @@ void root_destroy(struct sway_root *root) {
 	list_free(root->non_desktop_outputs);
 	list_free(root->outputs);
 	wlr_scene_node_destroy(&root->root_scene->tree.node);
+	wl_event_source_remove(root->plane_evaluate_timer);
 	free(root);
 }
 

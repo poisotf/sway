@@ -69,6 +69,8 @@ struct sway_root {
 
 	struct sway_container *fullscreen_global;
 
+	struct wl_event_source *plane_evaluate_timer;
+
 	struct {
 		struct wl_signal new_node;
 	} events;
